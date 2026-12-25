@@ -16,6 +16,7 @@ import { useIsolatedStatusAnnouncement } from '@/hooks/use-status-announcement'
 import { useTranslate } from '@/i18n/use-translate'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { saveFolders, unfoldBotFolder } from './bot-folder-storage'
+import { useDropStaleProjectLinks } from './BotFolderProjectLink'
 import { botFolderKey } from '#shared/bots/folders/bot-folder-tree'
 import { isBotPin, moveBotPin, toggleBotPin } from '../bot-pins'
 import { indexBotFolders, moveToFolder, unfoldFolderPath } from './bot-sidebar-folders'
@@ -73,6 +74,7 @@ export function BotFolderProvider({
 }) {
   const t = useTranslate()
   const { announce, statusRegion } = useIsolatedStatusAnnouncement()
+  useDropStaleProjectLinks(enabled && !isSecondaryAppWindow(), layout.folders)
   const [folderAction, setFolderAction] = useState<FolderAction | null>(
     startWithFolder ? { kind: 'new', keys: [] } : null
   )

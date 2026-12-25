@@ -3587,6 +3587,23 @@ html.native-shell body > .status-bar-change-notice-card {
   --worktree-lineage-title-center: 19px;
 }
 
+/* A bot folder linked to a project carries that project's badge colour on its left edge, and is washed
+   with it while the project is the active one. */
+[data-bot-folder-project]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--bot-folder-project-color);
+}
+
+[data-bot-folder-project='active'] {
+  background: color-mix(in srgb, var(--bot-folder-project-color) 9%, transparent);
+}
+
 /* A project header and its workspace rows read as one cell: each row paints its own slice of the frame,
    so the virtualized row heights stay as they were. The left edge carries the project's badge colour. */
 [data-project-cell] {

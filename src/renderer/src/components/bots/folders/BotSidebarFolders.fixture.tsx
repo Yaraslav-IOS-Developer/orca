@@ -12,6 +12,7 @@ import { SidebarBotsSection } from '../sidebar/SidebarBotsSection'
 import { BOT_FOLDER_KEY, notifyBotFolders } from './bot-folder-preference'
 import { botSidebarEntryKey } from '../bot-sidebar-entry-keys'
 import type { BotFolder } from './bot-sidebar-folders'
+import type { AppState } from '@/store/types'
 
 const NOW = Date.now()
 const bot = (id: string, name: string, avatar: Parameters<typeof mascotAvatar>[0], order: number) =>
@@ -72,7 +73,12 @@ const statuses = [
   status('community', 'working', 1, 'I’ll check the current time')
 ]
 
-const sidebar = (width: number, foldersOn = true) =>
+const sidebar = (
+  width: number,
+  foldersOn = true,
+  folderLayout: { folders: BotFolder[]; loose: string[] } = layout,
+  projects: Partial<AppState> = {}
+) =>
   defineFixture({
     width,
     store: {
@@ -85,11 +91,12 @@ const sidebar = (width: number, foldersOn = true) =>
           isUnread: each.id === 'chief' || each.id === 'launch'
         })
       ),
-      agentStatusByPaneKey: acceptedAgentStatuses(statuses.map((entry) => [entry.paneKey, entry]))
+      agentStatusByPaneKey: acceptedAgentStatuses(statuses.map((entry) => [entry.paneKey, entry])),
+      ...projects
     },
     setup: () => {
       if (foldersOn) {
-        localStorage.setItem(BOT_FOLDER_KEY, JSON.stringify(layout))
+        localStorage.setItem(BOT_FOLDER_KEY, JSON.stringify(folderLayout))
       } else {
         localStorage.removeItem(BOT_FOLDER_KEY)
       }
@@ -113,3 +120,22 @@ const sidebar = (width: number, foldersOn = true) =>
 export const grouped = sidebar(240)
 export const groupedWide = sidebar(320)
 export const ungrouped = sidebar(240, false)
+
+const linkedLayout = {
+  folders: [
+    { ...layout.folders[1], projectId: 'repo-orca', color: '#8b5cf6' },
+    { ...layout.folders[2], projectId: 'repo-notes', color: '#f97316' },
+    layout.folders[0]
+  ],
+  loose: []
+}
+const projectRepos = [
+  { id: 'repo-orca', path: '/repo/orca', displayName: 'orca', badgeColor: '#8b5cf6', addedAt: 0 },
+  { id: 'repo-notes', path: '/repo/notes', displayName: 'notes', badgeColor: '#f97316', addedAt: 0 }
+]
+
+// Engineering is linked to the active project, Marketing to another one.
+export const linkedToProject = sidebar(260, true, linkedLayout, {
+  repos: projectRepos,
+  activeRepoId: 'repo-orca'
+})

@@ -1,4 +1,4 @@
-import { useContext, type PointerEventHandler } from 'react'
+import { useContext, type CSSProperties, type PointerEventHandler } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -28,6 +28,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useFolderAttention, type BotAskPanes, type FolderReview } from './bot-folder-attention'
 import { saveFolders, toggleBotFolder } from './bot-folder-storage'
+import { FolderProjectSubmenu, useLinkedProject } from './BotFolderProjectLink'
 import { reorderFolder, type FolderRow } from './bot-sidebar-folders'
 import { cn } from '@/lib/class-names'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
@@ -96,6 +97,7 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
         <Pencil />
         {t('bots.folders.rename', 'Rename folder')}
       </Item>
+      <FolderProjectSubmenu folder={folder} context={context} />
       <Separator />
       <FolderSubmenu keys={[row.id]} context={context} />
       <Item disabled={index <= 0} onSelect={() => shift(-1)}>
@@ -211,6 +213,10 @@ export function BotFolderRow({
   const attention = useFolderAttention(asking, permissions)
   const elsewhere = poppedOutBotEntryKeys(members, useWindowOwnershipIndex())
   const unread = folder.folded && members.some((e) => e.home.isUnread)
+  const project = useLinkedProject(folder.projectId)
+  const projectStyle: (CSSProperties & Record<`--${string}`, string>) | undefined = project
+    ? { '--bot-folder-project-color': project.color }
+    : undefined
   return (
     <div data-bot-folder={folder.id} className={cn('rounded-lg', dragging && 'opacity-50')}>
       <ContextMenu>
@@ -223,6 +229,8 @@ export function BotFolderRow({
               'worktree-sidebar-card-hover'
             )}
             data-bot-folder-header=""
+            data-bot-folder-project={project ? (project.active ? 'active' : '') : undefined}
+            style={projectStyle}
             data-project-group-header-drag-handle={onPointerDown ? '' : undefined}
             onPointerDown={onPointerDown}
             onClick={() => toggleBotFolder(folder)}
@@ -263,6 +271,11 @@ export function BotFolderRow({
                     )}
                   >
                     <FolderSize members={members} />
+                    {project && (
+                      <span className="ml-1 min-w-0 truncate" title={project.name}>
+                        · {project.name}
+                      </span>
+                    )}
                   </div>
                 </>
               }

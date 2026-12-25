@@ -51,6 +51,8 @@ export type BotFolder = {
   name: string
   icon: FolderIcon
   color?: string
+  /** A project this folder belongs to; a project that no longer exists is ignored. */
+  projectId?: string
   folded: boolean
   keys: string[]
 }
@@ -88,7 +90,7 @@ export function decodeFolderLayout(raw: string | null): {
     if (!isRecord(item)) {
       throw invalid()
     }
-    const { id, name, icon, color, folded } = item
+    const { id, name, icon, color, folded, projectId } = item
     if (typeof id !== 'string' || !id || ids.has(id) || typeof name !== 'string' || !name.trim()) {
       throw invalid()
     }
@@ -100,6 +102,7 @@ export function decodeFolderLayout(raw: string | null): {
       name,
       icon: readIcon(icon),
       color: normalizeRepoBadgeColor(color) ?? undefined,
+      ...(typeof projectId === 'string' && projectId && projectId.length <= 256 && { projectId }),
       folded: folded === true,
       keys: decoded.keys
     }

@@ -35519,6 +35519,8 @@
       "invalid": "Invalid bot folder",
       "new": "New folder",
       "newSubfolder": "New subfolder",
+      "project": "Linked project",
+      "projectNone": "No project",
       "rename": "Rename folder",
       "icon": "Change icon",
       "hiddenByHost": "The Hosts filter hides {{name}}.",

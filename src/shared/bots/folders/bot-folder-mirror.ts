@@ -20,6 +20,7 @@ type Folder = {
   childFolderIds?: string[]
   icon?: FolderIcon
   color?: string
+  projectId?: string
 }
 export type BotFolderMirror = { folders: Folder[] }
 
@@ -81,6 +82,7 @@ function readMirror(raw: unknown, pictureInitials: boolean): BotFolderMirror {
     const label = Array.from(name.trim().slice(0, 200)).slice(0, 100).join('')
     const icon = readIcon(rawFolder.icon, pictureInitials ? label : undefined)
     const color = normalizeRepoBadgeColor(atMost(rawFolder.color, 7))
+    const projectId = atMost(rawFolder.projectId, 256)
     candidates.push({
       folder: {
         id,
@@ -88,7 +90,8 @@ function readMirror(raw: unknown, pictureInitials: boolean): BotFolderMirror {
         folded: folded === true,
         keys: [],
         ...(icon && { icon }),
-        ...(color && { color })
+        ...(color && { color }),
+        ...(projectId && { projectId })
       },
       keys,
       childFolderIds

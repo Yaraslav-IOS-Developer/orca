@@ -35435,6 +35435,8 @@
       "invalid": "bot 文件夹无效",
       "new": "新建文件夹",
       "newSubfolder": "新建子文件夹",
+      "project": "关联项目",
+      "projectNone": "无项目",
       "rename": "重命名文件夹",
       "icon": "更改图标",
       "add": "添加 bots 或群聊",
