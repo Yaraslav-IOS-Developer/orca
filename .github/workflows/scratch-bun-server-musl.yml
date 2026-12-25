@@ -54,10 +54,11 @@ jobs:
         run: |
           set -euo pipefail
           arch="$(bun -p process.arch)"
-          bun config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --target "linux-${arch}-musl" --aot --out-dir out/orcad-aot; cat out/orcad-aot/.aot
           docker exec -i -e ARCH="$arch" -e BV="$(bun --version)" alp sh -s <<'IN'
           set -eu
           export ORCAD_RUST_BIN_DIR=out/orcad-rust-bins; T="linux-${ARCH}-musl"
+          npm install -g "bun@$BV"; bun --version; export ORCAD_BUN_EXECUTABLE="$(command -v bun)"
+          bun config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --target "$T" --aot --out-dir out/orcad-aot; cat out/orcad-aot/.aot; ls -la out/orcad-aot/orcad
           pnpm build:orcad-template --targets "$T"
           node "$(git ls-files '*/pack-orcad-server-artifact.mjs')" --template out/orcad-template --target "$T" --expected-runtime node --out-dir out/orca-server
           ls out/orca-server
