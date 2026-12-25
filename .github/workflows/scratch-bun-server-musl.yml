@@ -1,0 +1,75 @@
+# SCRATCH, never merged: switch a real server between Node and Bun inside Alpine
+name: scratch bun server musl
+on:
+  push:
+    branches: [nwparker/scratch-bun-server-musl]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/install-node-dependencies
+      - uses: ./.github/actions/build-mobile-web-bundle
+      - uses: actions/upload-artifact@v7
+        with: { name: web, path: out/mobile-web, retention-days: 3 }
+  switch:
+    needs: web
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-24.04-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - name: Build in Alpine
+        run: |
+          docker run --rm --init --detach --name alp -e ORCA_BACKGROUND_LAUNCH=1 -e ORCA_TELEMETRY_DISABLED=1 -e DO_NOT_TRACK=1 -v "$GITHUB_WORKSPACE:/work" -w /work \
+            node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d sleep infinity
+          docker exec -i alp sh -s <<'IN'
+          set -eu
+          apk add --no-cache bash git libstdc++ python3 make g++ rustup coreutils
+          git config --global --add safe.directory /work
+          npm install -g "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build:orcad-prebuilds
+          rustup-init -y --no-modify-path --profile minimal --default-toolchain none
+          export PATH="$HOME/.cargo/bin:$PATH"
+          (cd native && rustup toolchain install)
+          node config/scripts/native-build/build-orca-terminal-host.mjs --glibc-floor=server
+          node config/scripts/native-build/build-orca-sidecar.mjs --glibc-floor=server
+          arch="$(node -p process.arch)"; mkdir -p "out/orcad-rust-bins/linux-${arch}-musl"
+          cp "native/orca-terminal-host/.build/linux-${arch}/orca-terminal-host" "native/orca-sidecar/.build/linux-${arch}/orca-sidecar" "out/orcad-rust-bins/linux-${arch}-musl/"
+          IN
+          sudo chown -R "$(id -u):$(id -g)" .
+      - uses: actions/download-artifact@v8
+        with: { name: web, path: out/mobile-web }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: config/.bun-version, no-cache: true }
+      - name: Build the servers
+        env: { ORCAD_RUST_BIN_DIR: out/orcad-rust-bins }
+        run: |
+          set -euo pipefail
+          arch="$(bun -p process.arch)"
+          bun config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --target "linux-${arch}-musl" --aot --out-dir out/orcad-aot; cat out/orcad-aot/.aot
+          docker exec -i -e ARCH="$arch" -e BV="$(bun --version)" alp sh -s <<'IN'
+          set -eu
+          export ORCAD_RUST_BIN_DIR=out/orcad-rust-bins; T="linux-${ARCH}-musl"
+          pnpm build:orcad-template --targets "$T"
+          node "$(git ls-files '*/pack-orcad-server-artifact.mjs')" --template out/orcad-template --target "$T" --expected-runtime node --out-dir out/orca-server
+          ls out/orca-server
+          D=/root/lab/slots/aot; mkdir -p /root/lab/x "$D"; tar xzf out/orca-server/*.tar.gz -C /root/lab/x --strip-components=1
+          nv="$(cat /root/lab/x/orcad/.version)"; bv="$(cat out/orcad-aot/.version)"
+          cp -a out/orcad-aot "$D/orcad-$bv"; cp -a /root/lab/x/orcad "$D/orcad-$nv"; cp -a /root/lab/x/runtimes "$D/"
+          echo "{\"schemaVersion\":1,\"pairs\":[{\"bun\":\"$bv\",\"node\":\"$nv\",\"bunRuntime\":\"$BV\"}],\"crashes\":[],\"failed\":null}" > "$D/orcad-runtime-fallback.json"
+          cp lab/orcad-jit/switch.mjs /root/lab/
+          IN
+      - name: Switch runtimes both ways
+        run: |
+          docker exec -i alp sh -s <<'IN'
+          set -eu; cd /root/lab
+          for first in node bun bun; do echo "== start on $first"; timeout 300 node switch.mjs aot "$first"; done
+          IN
