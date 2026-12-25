@@ -2,6 +2,7 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
+import { ProjectBotLinkPill } from '@/components/bots/folders/BotFolderProjectLink'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 import { getRepoForkParent } from '../../../../../../shared/project/host-setup/repo-fork-parent'
 
@@ -247,6 +248,10 @@ export function renderWorktreeSectionHeaderRow(
                 </div>
               </div>
             </div>
+
+            {isRepoHeader && row.repo ? (
+              <ProjectBotLinkPill projectId={row.repo.id} badgeColor={row.repo.badgeColor} />
+            ) : null}
 
             {isPinnedHeader ? null : (
               <SectionHeaderActions

@@ -10,6 +10,7 @@ import { buildLineageRowProjection } from '../listing/lineage-row-projection'
 import type { WorktreeItemRow } from '../listing/renderable-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
+import { ProjectBotLinkPill } from '@/components/bots/folders/BotFolderProjectLink'
 import { RepoMark } from '@/components/repo/RepoMark'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 import { HEADER_ROW_TAIL_GAP } from '../viewport/virtual-rows'
@@ -87,11 +88,14 @@ export function LineageGuidesFixturePreview({
               className={cn('relative', index > 0 && 'pt-1')}
               style={{ marginBottom: HEADER_ROW_TAIL_GAP }}
             >
-              <div className="flex h-[22px] items-center gap-1.5 pl-2.5 pr-2">
+              <div className="group flex h-[22px] items-center gap-1.5 pl-2.5 pr-2">
                 {row.repo ? <RepoMark repo={row.repo} size="md" /> : null}
                 <div className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-4">
                   {row.label}
                 </div>
+                {row.repo ? (
+                  <ProjectBotLinkPill projectId={row.repo.id} badgeColor={row.repo.badgeColor} />
+                ) : null}
               </div>
             </div>
           )

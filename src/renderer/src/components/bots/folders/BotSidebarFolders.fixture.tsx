@@ -1,3 +1,4 @@
+import type React from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { stubBots } from '../../../component-fixtures/fixture-bots'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
@@ -13,6 +14,15 @@ import { BOT_FOLDER_KEY, notifyBotFolders } from './bot-folder-preference'
 import { botSidebarEntryKey } from '../bot-sidebar-entry-keys'
 import type { BotFolder } from './bot-sidebar-folders'
 import type { AppState } from '@/store/types'
+import { LineageGuidesFixturePreview } from '../../sidebar/worktree-list/rows/lineage-guides-fixture-preview'
+import {
+  FIXTURE_REPO,
+  makeWorktree,
+  seedWorkspaces
+} from '../../sidebar/worktree-card-slot-fixture-seeds'
+import type { GroupHeaderRow } from '../../../../../shared/sidebar-list/row-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { WorktreeItemRow } from '../../sidebar/worktree-list/listing/renderable-rows'
 
 const NOW = Date.now()
 const bot = (id: string, name: string, avatar: Parameters<typeof mascotAvatar>[0], order: number) =>
@@ -77,7 +87,9 @@ const sidebar = (
   width: number,
   foldersOn = true,
   folderLayout: { folders: BotFolder[]; loose: string[] } = layout,
-  projects: Partial<AppState> = {}
+  projects: Partial<AppState> = {},
+  above: React.ReactNode = null,
+  seed?: () => void
 ) =>
   defineFixture({
     width,
@@ -95,6 +107,7 @@ const sidebar = (
       ...projects
     },
     setup: () => {
+      seed?.()
       if (foldersOn) {
         localStorage.setItem(BOT_FOLDER_KEY, JSON.stringify(folderLayout))
       } else {
@@ -111,6 +124,7 @@ const sidebar = (
     render: () => (
       <ConfirmationDialogProvider>
         <div className="flex flex-col bg-worktree-sidebar py-2 text-worktree-sidebar-foreground">
+          {above}
           <SidebarBotsSection onOpenBot={() => {}} />
         </div>
       </ConfirmationDialogProvider>
@@ -139,3 +153,67 @@ export const linkedToProject = sidebar(260, true, linkedLayout, {
   repos: projectRepos,
   activeRepoId: 'repo-orca'
 })
+
+const NOW_MS = Date.now()
+const linkedRepos: Repo[] = [
+  { ...FIXTURE_REPO, id: 'repo-orca', displayName: 'orca', badgeColor: '#8b5cf6' },
+  { ...FIXTURE_REPO, id: 'repo-plain', displayName: 'main', badgeColor: null as never }
+]
+const projectRows = (): (GroupHeaderRow | WorktreeItemRow)[] =>
+  linkedRepos.flatMap((repo) => {
+    const seed = { id: `wt-${repo.id}`, name: 'main', agents: [], lastActivityMinutesAgo: 5 }
+    return [
+      {
+        type: 'header' as const,
+        key: `repo:${repo.id}`,
+        label: repo.displayName,
+        count: 1,
+        icon: { kind: 'project' as const },
+        repo
+      },
+      {
+        type: 'item' as const,
+        rowKey: seed.id,
+        sectionKey: `repo:${repo.id}`,
+        worktree: { ...makeWorktree(seed, NOW_MS), repoId: repo.id },
+        repo,
+        depth: 0,
+        groupDepth: 0,
+        isLastLineageChild: false,
+        lineageChildCount: 0,
+        lineageChildRefs: [],
+        lineageGroupKey: undefined,
+        lineageCollapsed: false
+      }
+    ]
+  })
+const plainLayout = {
+  folders: [
+    { ...layout.folders[1], projectId: 'repo-plain' },
+    { ...layout.folders[2], projectId: 'repo-orca', color: '#8b5cf6' },
+    layout.folders[0]
+  ],
+  loose: []
+}
+const withProjects = (activeRepoId: string) =>
+  sidebar(
+    280,
+    true,
+    plainLayout,
+    { repos: linkedRepos, activeRepoId },
+    <LineageGuidesFixturePreview rows={projectRows()} newCardStyle />,
+    () =>
+      seedWorkspaces(
+        linkedRepos.map((repo) => ({
+          id: `wt-${repo.id}`,
+          name: 'main',
+          agents: [],
+          lastActivityMinutesAgo: 5
+        })),
+        NOW_MS
+      )
+  )
+
+// Project cells with the bot-count pill, folders below; "main" has no badge colour.
+export const projectActiveColoured = withProjects('repo-orca')
+export const projectActiveNoColour = withProjects('repo-plain')

@@ -28,7 +28,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useFolderAttention, type BotAskPanes, type FolderReview } from './bot-folder-attention'
 import { saveFolders, toggleBotFolder } from './bot-folder-storage'
-import { FolderProjectSubmenu, useLinkedProject } from './BotFolderProjectLink'
+import { FolderProjectSubmenu, ProjectLinkChip, useLinkedProject } from './BotFolderProjectLink'
 import { reorderFolder, type FolderRow } from './bot-sidebar-folders'
 import { cn } from '@/lib/class-names'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
@@ -229,7 +229,7 @@ export function BotFolderRow({
               'worktree-sidebar-card-hover'
             )}
             data-bot-folder-header=""
-            data-bot-folder-project={project ? (project.active ? 'active' : '') : undefined}
+            data-bot-folder-project={project ? (project.active ? 'active' : 'idle') : undefined}
             style={projectStyle}
             data-project-group-header-drag-handle={onPointerDown ? '' : undefined}
             onPointerDown={onPointerDown}
@@ -271,11 +271,6 @@ export function BotFolderRow({
                     )}
                   >
                     <FolderSize members={members} />
-                    {project && (
-                      <span className="ml-1 min-w-0 truncate" title={project.name}>
-                        · {project.name}
-                      </span>
-                    )}
                   </div>
                 </>
               }
@@ -327,6 +322,11 @@ export function BotFolderRow({
                 {folder.name}
                 {unread && <span className="sr-only">{t('bots.chats.unread', 'Unread')}</span>}
               </button>
+              {project && (
+                <ProjectLinkChip color={project.color} className="pointer-events-none max-w-[45%]">
+                  <span className="truncate">{project.name}</span>
+                </ProjectLinkChip>
+              )}
             </BotRowText>
           </div>
         </ContextMenuTrigger>

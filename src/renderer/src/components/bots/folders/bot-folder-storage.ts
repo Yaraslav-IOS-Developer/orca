@@ -74,6 +74,11 @@ async function mirrorFolders(layout: FolderLayout): Promise<void> {
   }
 }
 
+/** The saved layout, read only: no mirroring or rewriting, so many rows can share it. */
+export function useBotFolderLayout(): FolderLayout {
+  return useSyncExternalStore(subscribeBotFolders, read, readEmpty).layout
+}
+
 export function useBotFolders(enabled: boolean): FolderLayout {
   const snapshot = useSyncExternalStore(
     enabled ? subscribeBotFolders : skip,
