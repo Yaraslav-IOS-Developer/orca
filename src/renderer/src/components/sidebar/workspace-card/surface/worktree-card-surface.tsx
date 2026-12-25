@@ -124,7 +124,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
             ? 'py-px'
             : 'py-2'
           : newCardStyleV2
-            ? 'py-1.5'
+            ? 'py-0.5'
             : 'pt-1.25 pb-1.5',
         card.compactLine
           ? BOT_ROW_END_CLASS_NAME.card

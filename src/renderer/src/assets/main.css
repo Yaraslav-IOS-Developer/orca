@@ -3619,7 +3619,8 @@ html.native-shell body > .status-bar-change-notice-card {
   right: 1px;
   top: var(--project-cell-top, 0px);
   bottom: var(--project-cell-bottom, 0px);
-  background: color-mix(in srgb, var(--worktree-sidebar-accent) 40%, transparent);
+  /* Opaque so cards scrolling under a pinned header never show through the slot tail it covers. */
+  background: color-mix(in srgb, var(--worktree-sidebar-accent) 40%, var(--worktree-sidebar));
   border: 0 solid var(--color-worktree-sidebar-divider);
   border-right-width: 1px;
   border-left-width: 1px;

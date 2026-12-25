@@ -4,7 +4,10 @@ import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
 
-export const GROUP_HEADER_ROW_HEIGHT = 28
+// Why: project headers were 28px; tightened ~21% so grouped cells read compactly (SectionHeader uses h-[22px]).
+export const GROUP_HEADER_ROW_HEIGHT = 22
+// Why: the virtual slot is taller than the header box by this tail; the project cell paints over it so no gap shows.
+export const HEADER_ROW_TAIL_GAP = 4
 // Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
 export const HOST_HEADER_ROW_HEIGHT = 36
 export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 0
@@ -35,7 +38,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'host-header') {
     return (
       HOST_HEADER_ROW_HEIGHT +
-      6 +
+      HEADER_ROW_TAIL_GAP +
       (shouldUseHeaderTopSpacing({
         rows,
         index,
@@ -48,7 +51,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'header') {
     return (
       GROUP_HEADER_ROW_HEIGHT +
-      6 +
+      HEADER_ROW_TAIL_GAP +
       (shouldUseHeaderTopSpacing({
         rows,
         index,
@@ -70,7 +73,8 @@ export function estimateRenderRowSize(
   if (row?.type === 'project-window-marker') {
     return PROJECT_WINDOW_MARKER_ROW_HEIGHT
   }
-  return 116
+  // Why: cards are ~20% shorter now (py-1 surface, 4px row gap), so the unmeasured guess shrinks too.
+  return 94
 }
 
 export function getVirtualRowTransform(start: number): string {

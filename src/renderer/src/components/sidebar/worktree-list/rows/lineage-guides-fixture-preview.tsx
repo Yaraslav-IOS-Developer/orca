@@ -12,7 +12,8 @@ import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
 import { RepoMark } from '@/components/repo/RepoMark'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
-import { getProjectCellRows, withProjectCell } from './project-cell'
+import { HEADER_ROW_TAIL_GAP } from '../viewport/virtual-rows'
+import { getProjectCellBottomInset, getProjectCellRows, withProjectCell } from './project-cell'
 
 const noop = (): void => {}
 const rowContext: Omit<WorktreeItemRowContext, 'settings' | 'getLineageToggleHandler'> = {
@@ -81,8 +82,12 @@ export function LineageGuidesFixturePreview({
         const cell = cells[index]
         if (row.type === 'header') {
           const wrapped = (
-            <div key={row.key} className={cn('relative', index > 0 && 'pt-1')}>
-              <div className="flex h-7 items-center gap-1.5 pl-2.5 pr-2">
+            <div
+              key={row.key}
+              className={cn('relative', index > 0 && 'pt-1')}
+              style={{ marginBottom: HEADER_ROW_TAIL_GAP }}
+            >
+              <div className="flex h-[22px] items-center gap-1.5 pl-2.5 pr-2">
                 {row.repo ? <RepoMark repo={row.repo} size="md" /> : null}
                 <div className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-4">
                   {row.label}
@@ -90,9 +95,11 @@ export function LineageGuidesFixturePreview({
               </div>
             </div>
           )
-          return withProjectCell(wrapped, cell, { top: index > 0 ? 4 : 0, bottom: 0 })
+          return withProjectCell(wrapped, cell, {
+            top: index > 0 ? 4 : 0,
+            bottom: getProjectCellBottomInset(row.type, cell?.place ?? 'middle', 0)
+          })
         }
-        const closes = cell?.place === 'last' || cell?.place === 'only'
         const wrapped = (
           <div
             key={row.rowKey}
@@ -109,7 +116,10 @@ export function LineageGuidesFixturePreview({
             <div className="relative">{renderWorktreeItemRow(ctx, row, frame)}</div>
           </div>
         )
-        return withProjectCell(wrapped, cell, { top: 0, bottom: closes ? frame.after : 0 })
+        return withProjectCell(wrapped, cell, {
+          top: 0,
+          bottom: getProjectCellBottomInset(row.type, cell?.place ?? 'middle', frame.after)
+        })
       })}
     </div>
   )

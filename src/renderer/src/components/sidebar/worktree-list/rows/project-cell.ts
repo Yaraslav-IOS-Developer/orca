@@ -1,5 +1,6 @@
 import React from 'react'
 import type { RenderRow } from '../listing/render-row'
+import { HEADER_ROW_TAIL_GAP } from '../viewport/virtual-rows'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
 
 export type ProjectCellPlace = 'first' | 'middle' | 'last' | 'only'
@@ -7,6 +8,22 @@ export type ProjectCellPlace = 'first' | 'middle' | 'last' | 'only'
 export type ProjectCellRow = {
   color: string
   place: ProjectCellPlace
+}
+
+// Why: cards are tight now, so the last card keeps this much room above the cell's bottom border.
+const PROJECT_CELL_BOTTOM_PADDING = 3
+
+export function getProjectCellBottomInset(
+  rowType: RenderRow['type'],
+  place: ProjectCellPlace,
+  rowAfter: number
+): number {
+  if (rowType === 'header') {
+    // Why: the header slot is taller than its box; the cell covers that tail so no gap shows before the first card.
+    return place === 'only' ? 0 : -HEADER_ROW_TAIL_GAP
+  }
+  const closes = place === 'last' || place === 'only'
+  return closes && rowType === 'item' ? Math.max(0, rowAfter - PROJECT_CELL_BOTTOM_PADDING) : 0
 }
 
 type CellIndex = { groupBy: string; byRow: readonly (ProjectCellRow | null)[] }

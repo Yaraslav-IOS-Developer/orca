@@ -36,7 +36,7 @@ import { LineageGuides } from './lineage-guides'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
-import { getProjectCellRows, withProjectCell } from './project-cell'
+import { getProjectCellBottomInset, getProjectCellRows, withProjectCell } from './project-cell'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
@@ -395,19 +395,18 @@ export function renderWorktreeVirtualRows(
             index: vItem.index,
             firstHeaderIndex: ctx.firstHeaderIndex
           })
-        const closesCell = cell.place === 'last' || cell.place === 'only'
-        return withProjectCell(
-          element,
-          // Why: a pinned header stays on screen while its cards scroll under it, so it must not draw a cell top.
-          pinned && cell.place === 'only' ? cell : pinned ? { ...cell, place: 'middle' } : cell,
-          {
-            top: headerGap ? 4 : 0,
-            bottom:
-              closesCell && row.type === 'item'
-                ? (ctx.projection.frames[vItem.index]?.after ?? 0)
-                : 0
-          }
-        )
+        // Why: the first cell always keeps its top border; any other pinned header sits under the previous
+        // cell's line, so drawing a top there would double it.
+        const keepsTop = !pinned || cell.place === 'only' || vItem.index === ctx.firstHeaderIndex
+        return withProjectCell(element, keepsTop ? cell : { ...cell, place: 'middle' }, {
+          // Why: a pinned header sits 1px above its slot (-top-px), so the border is pushed down into view.
+          top: pinned ? 1 : headerGap ? 4 : 0,
+          bottom: getProjectCellBottomInset(
+            row.type,
+            cell.place,
+            ctx.projection.frames[vItem.index]?.after ?? 0
+          )
+        })
       })}
     </>
   )
