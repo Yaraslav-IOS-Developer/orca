@@ -14,9 +14,8 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
 import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { isBotFolderKey } from '#shared/bots/folders/bot-folder-tree'
 import { normalizeRepoBadgeColor } from '../../../../../shared/repository/appearance/repo-badge-color'
 import { cn } from '@/lib/class-names'
@@ -38,10 +37,19 @@ export function resolveProjectLinkColor(badgeColor: string | null | undefined): 
 
 /** The project of the open workspace; falls back to the stored active project. */
 function useActiveProjectId(): string | null {
-  return useAppStore((state) => {
-    const open = state.activeWorktreeId ? findWorktreeById(state, state.activeWorktreeId) : null
-    return open?.repoId ?? state.activeRepoId
-  })
+  return useAppStoreFields(
+    [
+      'activeWorktreeId',
+      'activeRepoId',
+      'repos',
+      'worktreesByRepo',
+      'activeWorkspaceExecutionHostId'
+    ],
+    (state) => {
+      const open = state.activeWorktreeId ? findWorktreeById(state, state.activeWorktreeId) : null
+      return open?.repoId ?? state.activeRepoId
+    }
+  )
 }
 
 /** The folder's project, or null when none is linked or it was removed. */
