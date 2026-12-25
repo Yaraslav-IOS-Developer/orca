@@ -91,6 +91,14 @@ import {
 } from '@/components/ui/context-menu'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu'
+import { canNestFolder, folderTreeOrder } from './bot-folder-tree'
 import type { BotFolder, FolderLayout } from './bot-sidebar-folders'
 
 const folderIcons = {
@@ -213,6 +221,7 @@ export const FolderMenuContext = createContext<{
   manualOrder?: readonly string[]
   edit: (action: FolderAction) => void
   move: (keys: readonly string[], id: string | null) => void
+  moveFolder: (id: string, parent: string | null) => void
   newBot?: (folderId: string) => void
   pins: PinMenu | null
 } | null>(null)
@@ -275,6 +284,60 @@ export function MoveToBotFolder({ keys }: { keys: readonly string[] }) {
       {at !== -1 && move(1, <ArrowDown />, t('bots.folders.down', 'Move down'), '↓')}
       <FolderSubmenu keys={keys} />
     </>
+  )
+}
+
+/** Files a folder inside another folder, or back at top level. */
+export function MoveFolderToFolder({ folder, context }: { folder: BotFolder; context: boolean }) {
+  const menu = useContext(FolderMenuContext)
+  const t = useTranslate()
+  if (!menu) {
+    return null
+  }
+  const Sub = context ? ContextMenuSub : DropdownMenuSub
+  const Trigger = context ? ContextMenuSubTrigger : DropdownMenuSubTrigger
+  const Content = context ? ContextMenuSubContent : DropdownMenuSubContent
+  const Item = context ? ContextMenuItem : DropdownMenuItem
+  const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator
+  const destinations = folderTreeOrder(menu.layout).filter(
+    ({ folder: f }) => f.id === folder.parent || canNestFolder(menu.layout, folder.id, f.id)
+  )
+  const anywhere = canNestFolder(menu.layout, folder.id, null)
+  if (!destinations.length && !folder.parent) {
+    return null
+  }
+  return (
+    <Sub>
+      <Trigger>
+        <FolderInput />
+        {t('bots.folders.move', 'Move to folder')}
+      </Trigger>
+      <Content className="w-52">
+        <div className="scrollbar-sleek max-h-80 overflow-y-auto">
+          {folder.parent && anywhere && (
+            <Item onSelect={() => menu.moveFolder(folder.id, null)}>
+              <FolderMinus />
+              {t('bots.folders.topLevel', 'Top level')}
+            </Item>
+          )}
+          {folder.parent && destinations.length > 0 && <Separator className="mx-0" />}
+          {destinations.map(({ folder: f, depth }) => (
+            <Item
+              key={f.id}
+              disabled={f.id === folder.parent}
+              style={{ paddingLeft: 8 + depth * 12 }}
+              onSelect={() => menu.moveFolder(folder.id, f.id)}
+            >
+              <FolderGlyph folder={f} />
+              <span className="min-w-0 flex-1 truncate" title={f.name}>
+                {f.name}
+              </span>
+              {f.id === folder.parent && <Check />}
+            </Item>
+          ))}
+        </div>
+      </Content>
+    </Sub>
   )
 }
 

@@ -1,4 +1,5 @@
 import { botFolderFoldKey } from '../../../../../shared/bots/folders/bot-folder-mirror'
+import { folderSubtreeKeys } from './bot-folder-tree'
 import {
   isFolderKey,
   rootOrder,
@@ -15,7 +16,7 @@ export function folderLayoutHere(
 ): FolderLayout {
   const here = new Set(entries.map(({ id }) => id))
   const folders = layout.folders
-    .filter((folder) => folder.keys.some((key) => here.has(key)))
+    .filter((folder) => folderSubtreeKeys(layout, folder.id).some((key) => here.has(key)))
     .map((folder) => ({ ...folder, folded: collapsedGroups.has(botFolderFoldKey(folder.id)) }))
   return withFoldersShown(layout, folders)
 }
@@ -27,14 +28,19 @@ export function withoutFoldersElsewhere(
   elsewhere: ReadonlySet<string>
 ): FolderLayout {
   const listed = new Set(entries.map(({ id }) => id))
-  const folders = layout.folders.filter(({ keys }) => {
-    const members = keys.filter((key) => listed.has(key))
+  const folders = layout.folders.filter(({ id }) => {
+    const members = folderSubtreeKeys(layout, id).filter((key) => listed.has(key))
     return !members.length || members.some((key) => !elsewhere.has(key))
   })
   return withFoldersShown(layout, folders)
 }
 
-function withFoldersShown({ loose }: FolderLayout, folders: BotFolder[]): FolderLayout {
+function withFoldersShown({ loose }: FolderLayout, shownFolders: BotFolder[]): FolderLayout {
+  const ids = new Set(shownFolders.map(({ id }) => id))
+  // A folder whose outer folder is not shown stands at top level here.
+  const folders = shownFolders.map(({ parent, ...folder }) =>
+    parent && !ids.has(parent) ? folder : { ...folder, ...(parent && { parent }) }
+  )
   const shown = new Set(folders.map(({ id }) => `folder:${id}`))
   return { folders, loose: loose.filter((key) => !isFolderKey(key) || shown.has(key)) }
 }
@@ -61,7 +67,10 @@ export function snapshotPartialOrder(
     )
   )
   const byKey = new Map(layout.folders.map((folder) => [`folder:${folder.id}`, folder]))
-  const folders = root.filter(isFolderKey).map((key) => byKey.get(key)!)
+  const folders = [
+    ...root.filter(isFolderKey).map((key) => byKey.get(key)!),
+    ...layout.folders.filter((folder) => folder.parent)
+  ]
   return withFolderSlots(
     folders.map((folder) => ({ ...folder, keys: inPlace(folder.keys) })),
     root

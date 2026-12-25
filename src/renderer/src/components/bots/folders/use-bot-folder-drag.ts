@@ -56,7 +56,9 @@ function targetAt(list: HTMLElement, point: PointerEvent, dragId: string, manual
   const after = source
     ? Boolean(source.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
     : fraction > 0.5
-  const targetFolder = folder ?? parent
+  // A dragged folder passes a whole top-level folder, whatever is nested in it.
+  const within = element.closest<HTMLElement>('[data-bot-root-folder]')?.dataset.botRootFolder
+  const targetFolder = folderDrag && within ? within : (folder ?? parent)
   if (targetFolder && (whole || folder)) {
     const relativeTo = `folder:${targetFolder}`
     // The members of a pin's own folder are no place for it.
@@ -74,9 +76,7 @@ function targetAt(list: HTMLElement, point: PointerEvent, dragId: string, manual
     }
     // Crossing a folder moves past its expanded members too.
     const key = CSS.escape(targetFolder)
-    const rows = list.querySelectorAll<HTMLElement>(
-      `[data-bot-folder="${key}"],[data-bot-parent-folder="${key}"]`
-    )
+    const rows = list.querySelectorAll<HTMLElement>(`[data-bot-root-folder="${key}"]`)
     const end = rows[after ? rows.length - 1 : 0] ?? element
     if (!after) {
       return { element: end, relativeTo, after }

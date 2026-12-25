@@ -16,6 +16,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { saveFolders } from './bot-folder-storage'
 import { moveBotPin, toggleBotPin } from '../bot-pins'
+import { canNestFolder } from './bot-folder-tree'
+import { nestFolder } from './bot-folder-nesting'
 import { moveToFolder } from './bot-sidebar-folders'
 import { botSidebarVirtualScrollers } from '../sidebar/rows/bot-sidebar-virtual-scroll'
 import type { useBotSidebarList } from '../sidebar/use-bot-sidebar-list'
@@ -156,11 +158,35 @@ export function BotFolderProvider({
             layout,
             pins,
             newBot: onNewBotInFolder,
-            rootIds: manualRootIds ?? shownFolders.map((f) => `folder:${f.id}`),
+            rootIds:
+              manualRootIds ?? shownFolders.filter((f) => !f.parent).map((f) => `folder:${f.id}`),
             manualOrder: manualRootIds || isSecondaryAppWindow() ? order : undefined,
             edit: (action: FolderAction) => {
               revision.current++
               setFolderAction(action)
+            },
+            moveFolder: (id: string, parent: string | null) => {
+              const ticket = ++revision.current
+              void saveFolders((l) => {
+                if (
+                  !l.folders.some((f) => f.id === id) ||
+                  (parent !== null && !l.folders.some((f) => f.id === parent))
+                ) {
+                  toast.error(t('bots.folders.missing', 'The destination folder no longer exists.'))
+                  return l
+                }
+                if (!canNestFolder(l, id, parent)) {
+                  toast.error(
+                    t('bots.folders.tooDeep', 'Folders can be nested up to 3 levels deep.')
+                  )
+                  return l
+                }
+                return nestFolder(l, id, parent)
+              }).then((saved) => {
+                if (saved && ticket === revision.current) {
+                  finishFolderEdit(parent ?? id)
+                }
+              })
             },
             move: (keys: readonly string[], id: string | null) => {
               const ticket = ++revision.current

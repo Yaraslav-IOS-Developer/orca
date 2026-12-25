@@ -1,4 +1,5 @@
 import { normalizeRepoBadgeColor } from '../../repository/appearance/repo-badge-color'
+import { validBotFolderParents } from './bot-folder-parents'
 import {
   sanitizeRepoIcon,
   sanitizeRepoMonogramText,
@@ -11,6 +12,7 @@ type Folder = {
   name: string
   folded: boolean
   keys: string[]
+  parent?: string
   icon?: FolderIcon
   color?: string
 }
@@ -87,10 +89,17 @@ function readMirror(raw: unknown, pictureInitials: boolean): BotFolderMirror {
       folded: folded === true,
       keys: members,
       ...(icon && { icon }),
-      ...(color && { color })
+      ...(color && { color }),
+      ...(validId(folder.parent) && { parent: folder.parent })
     })
   }
-  return { folders }
+  const parents = validBotFolderParents(folders)
+  return {
+    folders: folders.map(({ parent: _declared, ...folder }) => {
+      const parent = parents.get(folder.id)
+      return parent ? { ...folder, parent } : folder
+    })
+  }
 }
 
 export function botFolderMirrorOf(layout: {

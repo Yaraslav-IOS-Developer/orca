@@ -1,6 +1,6 @@
 import type { FolderAction } from './BotFolderMenu'
+import { deleteBotFolder } from './bot-folder-nesting'
 import {
-  deleteBotFolder,
   folderNameKey,
   moveToFolder,
   type BotFolder,

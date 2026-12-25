@@ -2,7 +2,7 @@ import { FolderMinus } from 'lucide-react'
 import { botRefKey } from '@/lib/bot-hosts'
 import { BotSidebarFilterHint } from './BotSidebarFilterHint'
 import { useBotSidebarRename } from './use-bot-sidebar-rename'
-import { BotFolderRow, BotPinnedHeader } from '../folders/BotFolderRow'
+import { BotFolderMemberFrame, BotFolderRow, BotPinnedHeader } from '../folders/BotFolderRow'
 import { BotFolderProvider } from '../folders/BotFolderProvider'
 import { useSidebarBotCreation } from './use-sidebar-bot-creation'
 import { useBotSidebarList } from './use-bot-sidebar-list'
@@ -316,14 +316,11 @@ export function SidebarBotsSectionContent({
                         const dragIndex = canReorder ? index - list.topCount : undefined
                         const rename = renameProps(entry.id)
                         const folder = list.folderOf(entry.id)
-                        const wrap = (child: React.ReactNode) =>
-                          folder ? (
-                            <div data-bot-parent-folder={folder.id} className="pl-3">
-                              {child}
-                            </div>
-                          ) : (
-                            child
-                          )
+                        const wrap = (child: React.ReactNode) => (
+                          <BotFolderMemberFrame folder={folder} placeOf={list.folderPlace}>
+                            {child}
+                          </BotFolderMemberFrame>
+                        )
                         if (entry.kind === 'group') {
                           return wrap(
                             <BotSidebarDragFrame
