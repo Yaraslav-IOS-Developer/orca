@@ -3622,7 +3622,7 @@ html.native-shell body > .status-bar-change-notice-card {
   background: color-mix(in srgb, var(--worktree-sidebar-accent) 40%, transparent);
   border: 0 solid var(--color-worktree-sidebar-divider);
   border-right-width: 1px;
-  border-left: 2px solid var(--project-cell-color, var(--worktree-sidebar-ring));
+  border-left-width: 1px;
 }
 
 [data-project-cell='first']::before,
