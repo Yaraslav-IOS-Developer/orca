@@ -3587,6 +3587,41 @@ html.native-shell body > .status-bar-change-notice-card {
   --worktree-lineage-title-center: 19px;
 }
 
+/* A project header and its workspace rows read as one cell: each row paints its own slice of the frame,
+   so the virtualized row heights stay as they were. The left edge carries the project's badge colour. */
+[data-project-cell] {
+  isolation: isolate;
+}
+
+[data-project-cell]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 1px;
+  right: 1px;
+  top: var(--project-cell-top, 0px);
+  bottom: var(--project-cell-bottom, 0px);
+  background: color-mix(in srgb, var(--worktree-sidebar-accent) 40%, transparent);
+  border: 0 solid var(--color-worktree-sidebar-divider);
+  border-right-width: 1px;
+  border-left: 2px solid var(--project-cell-color, var(--worktree-sidebar-ring));
+}
+
+[data-project-cell='first']::before,
+[data-project-cell='only']::before {
+  border-top-width: 1px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+[data-project-cell='last']::before,
+[data-project-cell='only']::before {
+  border-bottom-width: 1px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
 /* Continuous segments must not cast a horizontal shadow at every virtual boundary.
    A closed family is one segment covering one card, so it keeps the card's shadow. */
 [data-worktree-family-segment]:not([data-worktree-family-closed]),

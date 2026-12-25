@@ -1,4 +1,5 @@
 import React from 'react'
+import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectDrawsWorktreeCardV2 } from '@/store/appearance/worktree-card-style'
@@ -9,6 +10,9 @@ import { buildLineageRowProjection } from '../listing/lineage-row-projection'
 import type { WorktreeItemRow } from '../listing/renderable-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
+import { RepoMark } from '@/components/repo/RepoMark'
+import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import { getProjectCellRows, withProjectCell } from './project-cell'
 
 const noop = (): void => {}
 const rowContext: Omit<WorktreeItemRowContext, 'settings' | 'getLineageToggleHandler'> = {
@@ -47,7 +51,7 @@ export function LineageGuidesFixturePreview({
   newCardStyle,
   onToggleGroup
 }: {
-  rows: readonly WorktreeItemRow[]
+  rows: readonly (WorktreeItemRow | GroupHeaderRow)[]
   newCardStyle: boolean
   onToggleGroup?: (key: string) => void
 }): React.JSX.Element {
@@ -69,11 +73,27 @@ export function LineageGuidesFixturePreview({
       v2
     }
   )
+  const cells = getProjectCellRows(rows, ctx.groupBy)
   return (
     <div className="bg-worktree-sidebar py-1.5 text-worktree-sidebar-foreground">
       {rows.map((row, index) => {
         const frame = projection.frames[index]
-        return (
+        const cell = cells[index]
+        if (row.type === 'header') {
+          const wrapped = (
+            <div key={row.key} className={cn('relative', index > 0 && 'pt-1')}>
+              <div className="flex h-7 items-center gap-1.5 pl-2.5 pr-2">
+                {row.repo ? <RepoMark repo={row.repo} size="md" /> : null}
+                <div className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-4">
+                  {row.label}
+                </div>
+              </div>
+            </div>
+          )
+          return withProjectCell(wrapped, cell, { top: index > 0 ? 4 : 0, bottom: 0 })
+        }
+        const closes = cell?.place === 'last' || cell?.place === 'only'
+        const wrapped = (
           <div
             key={row.rowKey}
             className="relative"
@@ -89,6 +109,7 @@ export function LineageGuidesFixturePreview({
             <div className="relative">{renderWorktreeItemRow(ctx, row, frame)}</div>
           </div>
         )
+        return withProjectCell(wrapped, cell, { top: 0, bottom: closes ? frame.after : 0 })
       })}
     </div>
   )

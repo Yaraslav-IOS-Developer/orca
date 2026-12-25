@@ -36,6 +36,7 @@ import { LineageGuides } from './lineage-guides'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
+import { getProjectCellRows, withProjectCell } from './project-cell'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
@@ -370,14 +371,43 @@ export function renderWorktreeVirtualRows(
   virtualItems: readonly VirtualItem[],
   t?: Translate
 ): React.JSX.Element {
+  const cells = getProjectCellRows(ctx.renderRows, ctx.groupBy)
   return (
     <>
       {renderActiveFamilyBackdrops(ctx, virtualItems)}
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]
-        return row && !isLiftedRowKey(vItem.key)
-          ? renderWorktreeVirtualRow(ctx, row, vItem, t)
-          : null
+        if (!row || isLiftedRowKey(vItem.key)) {
+          return null
+        }
+        const element = renderWorktreeVirtualRow(ctx, row, vItem, t)
+        const cell = element ? (cells[vItem.index] ?? null) : null
+        if (!element || !cell) {
+          return element
+        }
+        const pinned =
+          row.type === 'header' && ctx.activeStickyRef.current.groupIndex === vItem.index
+        const headerGap =
+          row.type === 'header' &&
+          !pinned &&
+          shouldUseHeaderTopSpacing({
+            rows: ctx.renderRows,
+            index: vItem.index,
+            firstHeaderIndex: ctx.firstHeaderIndex
+          })
+        const closesCell = cell.place === 'last' || cell.place === 'only'
+        return withProjectCell(
+          element,
+          // Why: a pinned header stays on screen while its cards scroll under it, so it must not draw a cell top.
+          pinned && cell.place === 'only' ? cell : pinned ? { ...cell, place: 'middle' } : cell,
+          {
+            top: headerGap ? 4 : 0,
+            bottom:
+              closesCell && row.type === 'item'
+                ? (ctx.projection.frames[vItem.index]?.after ?? 0)
+                : 0
+          }
+        )
       })}
     </>
   )
