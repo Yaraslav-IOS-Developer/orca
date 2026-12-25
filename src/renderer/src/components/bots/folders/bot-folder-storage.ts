@@ -10,6 +10,7 @@ import { translate } from '@/i18n/i18n'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { folderChain } from './bot-folder-tree'
 import { readFolderLayout, type BotFolder, type FolderLayout } from './bot-sidebar-folders'
 import { isBotPin, readBotPins, saveBotPins } from '../bot-pins'
 import {
@@ -184,37 +185,44 @@ export function toggleBotFolder({ id, folded }: BotFolder): void {
 export function unfoldBotFolder(entryId: string, current: () => boolean): boolean {
   if (isSecondaryAppWindow()) {
     const { collapsedGroups } = useAppStore.getState()
-    const folder = read().layout.folders.find(
-      ({ id, keys }) => keys.includes(entryId) && collapsedGroups.has(botFolderFoldKey(id))
+    const { layout } = read()
+    const direct = layout.folders.find(({ keys }) => keys.includes(entryId))
+    const closed = folderChain(layout, direct?.id).filter(({ id }) =>
+      collapsedGroups.has(botFolderFoldKey(id))
     )
-    if (folder) {
-      toggleBotFolder(folder)
-    }
-    return folder !== undefined
+    closed.forEach(toggleBotFolder)
+    return closed.length > 0
   }
   const direct = isBotPin(entryId)
   const pinsFolded = readBotPins().folded
   // Pinned opens for its own rows only: a pin, or a member of a pinned folder, open or not.
   const opens = (f: BotFolder) => f.folded || (pinsFolded && isBotPin(`folder:${f.id}`))
-  const folders = direct ? [] : read().layout.folders
-  const original = folders.find((f) => opens(f) && f.keys.includes(entryId))
+  const layoutNow = read().layout
+  const holder = direct ? undefined : layoutNow.folders.find((f) => f.keys.includes(entryId))
+  const chain = folderChain(layoutNow, holder?.id)
+  const original = chain.find(opens)
   const listed = direct || isBotPin(`folder:${original?.id}`)
   const opensPins = pinsFolded && listed && current()
   if (opensPins) {
     saveBotPins(() => ({ folded: false }))
   }
-  const containsEntry = (f: BotFolder) => f.folded && f.keys.includes(entryId)
-  if (!original?.folded) {
+  const folded = chain.filter((f) => f.folded)
+  if (!folded.length) {
     return opensPins
   }
   void saveFolders((layout) => {
-    const folder = layout.folders.find(containsEntry)
-    if (!current() || !folder || folder.id !== original.id) {
+    const holderNow = layout.folders.find((f) => f.keys.includes(entryId))
+    const closed = new Set(
+      folderChain(layout, holderNow?.id)
+        .filter((f) => f.folded)
+        .map((f) => f.id)
+    )
+    if (!current() || !folded.length || folded.some((f) => !closed.has(f.id))) {
       return layout
     }
     return {
       ...layout,
-      folders: layout.folders.map((f) => (f === folder ? { ...f, folded: false } : f))
+      folders: layout.folders.map((f) => (closed.has(f.id) ? { ...f, folded: false } : f))
     }
   })
   return true

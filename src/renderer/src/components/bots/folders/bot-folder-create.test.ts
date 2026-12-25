@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { placeCreatedBotInFolder } from './bot-folder-create'
-import { arrangeFolders, readFolderLayout } from './bot-sidebar-folders'
+import { arrangeFolders } from './bot-folder-arrange'
+import { readFolderLayout } from './bot-sidebar-folders'
 
 it('files a newly created bot into a folded folder and unfolds it across a reload', () => {
   const saved = readFolderLayout(

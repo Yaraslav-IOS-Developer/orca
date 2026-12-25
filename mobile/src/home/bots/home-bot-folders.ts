@@ -40,10 +40,17 @@ export function homeBotFolders({ routes, rows, hostNames }: HomeBotFolderSource)
     }
     desktops.add(desktop)
     const hostLabel = hostNames.get(pairedHostId) ?? ''
-    for (const { id, name, folded, keys, icon, color } of answer.folders.folders) {
+    const listed = new Map(answer.folders.folders.map((f) => [f.id, f]))
+    // Home lists folders flat, so a nested folder is named by its path.
+    const pathName = (folder: { name: string; parent?: string }): string => {
+      const parent = folder.parent ? listed.get(folder.parent) : undefined
+      return parent ? `${pathName(parent)} / ${folder.name}` : folder.name
+    }
+    for (const source of answer.folders.folders) {
+      const { id, folded, keys, icon, color } = source
       const folder: HomeBotFolder = {
         id: `${pairedHostId}/${id}`,
-        name,
+        name: pathName(source),
         folded,
         icon,
         color,

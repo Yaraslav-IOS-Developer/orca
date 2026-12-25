@@ -3,6 +3,7 @@ import {
   saveFolderDrop,
   useBotFolderDrag
 } from '../../folders/use-bot-folder-drag'
+import { folderSubtreeKeys } from '../../folders/bot-folder-tree'
 import { useBotMultiDrag, type FolderListDrag } from './use-bot-multi-drag'
 import {
   dispatchWindowDropClaims,
@@ -94,7 +95,8 @@ export function useBotSidebarReorder(
       let of: 'bots' | 'items' = 'bots'
       // A folder stays here and sends what is still in this window, folded rows too.
       const folder = folders?.find(({ id }) => draggedIds.includes(`folder:${id}`))
-      const members = folder && listedEntries?.filter(({ id }) => folder.keys.includes(id))
+      const memberKeys = folder && groupedDrag && folderSubtreeKeys(groupedDrag.layout, folder.id)
+      const members = memberKeys && listedEntries?.filter(({ id }) => memberKeys.includes(id))
       const elsewhere = members && poppedOutBotEntryKeys(members, getWindowOwnershipIndex())
       const dragged = members
         ? members.filter(({ id }) => !elsewhere?.has(id))
@@ -131,7 +133,7 @@ export function useBotSidebarReorder(
           }
         : null
     },
-    [entries, folders, listedEntries]
+    [entries, folders, groupedDrag, listedEntries]
   )
 
   const draggedIdsFor = useCallback(

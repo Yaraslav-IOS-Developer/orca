@@ -1,3 +1,4 @@
+import { folderChain } from './bot-folder-tree'
 import { moveToFolder, type FolderLayout } from './bot-sidebar-folders'
 
 export function placeCreatedBotInFolder(
@@ -17,11 +18,16 @@ export function placeCreatedBotInFolder(
     return layout
   }
   const moved = moveToFolder(layout, [entryKey], { folder: folderId }, looseOrder)
-  if (!expand || !folder.folded) {
+  const closed = new Set(
+    folderChain(moved, folderId)
+      .filter((f) => f.folded)
+      .map((f) => f.id)
+  )
+  if (!expand || !closed.size) {
     return moved
   }
   return {
     ...moved,
-    folders: moved.folders.map((f) => (f.id === folderId ? { ...f, folded: false } : f))
+    folders: moved.folders.map((f) => (closed.has(f.id) ? { ...f, folded: false } : f))
   }
 }

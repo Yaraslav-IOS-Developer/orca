@@ -11,7 +11,7 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { folderLayoutHere, withoutFoldersElsewhere } from '../folders/bot-folder-partial-view'
 import type { BotAskPanes } from '../folders/bot-folder-attention'
-import { arrangeFolders } from '../folders/bot-sidebar-folders'
+import { arrangeFolders } from '../folders/bot-folder-arrange'
 import { askSet } from '@/lib/bot-catalog-attention'
 import { arrangePins, canPin, useBotPins } from '../bot-pins'
 import { botSidebarEntryKey, poppedOutBotEntryKeys } from '../bot-sidebar-entry-keys'
@@ -163,6 +163,11 @@ export function useBotSidebarList(
     topCount: pinned?.topCount ?? 0,
     /** The folder a row is drawn in; a separate pin is drawn in none. */
     folderOf: (id: string) => (pinned?.own.has(id) ? undefined : grouped?.byKey.get(id)),
+    /** How deep a folder sits (0 at top level) and the top-level folder it is under. */
+    folderPlace: (id: string) => {
+      const row = grouped?.placed.get(id)
+      return { depth: row?.depth ?? 0, root: row?.path[0] ?? id }
+    },
     canPin: foldersEnabled && canPin(),
     manual,
     facts,

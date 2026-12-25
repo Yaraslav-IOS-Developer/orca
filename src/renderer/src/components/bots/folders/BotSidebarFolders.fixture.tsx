@@ -49,6 +49,15 @@ const layout = {
   ],
   loose: []
 }
+const nestedLayout = {
+  folders: [
+    folder('Engineering', '🔨', false, ['triage']),
+    { ...folder('Product and design', '🧑‍🎨', false, ['design']), parent: 'Engineering' },
+    { ...folder('Brand', '🎨', true, ['brand']), parent: 'Product and design' },
+    folder('Marketing', '📣', false, ['launch', 'community'])
+  ],
+  loose: []
+}
 const counts = { chief: 10, assistant: 9, speed: 1, design: 3, triage: 140, brand: 1 }
 
 const status = (
@@ -72,7 +81,7 @@ const statuses = [
   status('community', 'working', 1, 'I’ll check the current time')
 ]
 
-const sidebar = (width: number, foldersOn = true) =>
+const sidebar = (width: number, foldersOn = true, saved: typeof layout = layout) =>
   defineFixture({
     width,
     store: {
@@ -89,7 +98,7 @@ const sidebar = (width: number, foldersOn = true) =>
     },
     setup: () => {
       if (foldersOn) {
-        localStorage.setItem(BOT_FOLDER_KEY, JSON.stringify(layout))
+        localStorage.setItem(BOT_FOLDER_KEY, JSON.stringify(saved))
       } else {
         localStorage.removeItem(BOT_FOLDER_KEY)
       }
@@ -113,3 +122,4 @@ const sidebar = (width: number, foldersOn = true) =>
 export const grouped = sidebar(240)
 export const groupedWide = sidebar(320)
 export const ungrouped = sidebar(240, false)
+export const nested = sidebar(240, true, nestedLayout)

@@ -1,4 +1,4 @@
-import { useContext, type PointerEventHandler } from 'react'
+import { useContext, type PointerEventHandler, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -27,12 +27,20 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useFolderAttention, type BotAskPanes, type FolderReview } from './bot-folder-attention'
 import { saveFolders, toggleBotFolder } from './bot-folder-storage'
-import { reorderFolder, type FolderRow } from './bot-sidebar-folders'
+import type { FolderRow } from './bot-folder-arrange'
+import { reorderFolder, type BotFolder } from './bot-sidebar-folders'
 import { cn } from '@/lib/class-names'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { poppedOutBotEntryKeys } from '../bot-sidebar-entry-keys'
-import { FolderMenuContext, FolderGlyph, folderTint, movePinByKey, PinItem } from './BotFolderMenu'
+import {
+  FolderMenuContext,
+  FolderGlyph,
+  MoveFolderToFolder,
+  folderTint,
+  movePinByKey,
+  PinItem
+} from './BotFolderMenu'
 import { saveBotPins } from '../bot-pins'
 import { revealBotSidebarRow } from '../sidebar/reveal-bot-sidebar-row'
 import { SectionHeaderCollapseAffordance } from '@/components/sidebar/worktree-list/rows/SectionHeaderCollapseAffordance'
@@ -51,8 +59,12 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
   const { folder } = row
   const { pins, manualOrder, edit, newBot } = menu
   const pinned = pins?.own?.has(row.id) === true
-  // Pinned and unpinned folders each move among their own kind.
-  const rootIds = pinned ? pins.listed : menu.rootIds.filter((id) => !pins?.own?.has(id))
+  // Pinned and unpinned folders each move among their own kind; a nested folder among those in the same folder.
+  const rootIds = pinned
+    ? pins.listed
+    : folder.parent
+      ? menu.layout.folders.filter((f) => f.parent === folder.parent).map((f) => `folder:${f.id}`)
+      : menu.rootIds.filter((id) => !pins?.own?.has(id))
   const index = rootIds.indexOf(row.id)
   const shift = (step: number) => {
     const target = rootIds[index + step]
@@ -86,6 +98,7 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
         {t('bots.folders.rename', 'Rename folder')}
       </Item>
       <Separator />
+      <MoveFolderToFolder folder={folder} context={context} />
       <Item disabled={index <= 0} onSelect={() => shift(-1)}>
         <ArrowUp />
         {t('bots.folders.up', 'Move up')}
@@ -172,6 +185,31 @@ export function BotPinnedHeader({
   )
 }
 
+/** Indents a bot or group chat filed in a folder to the folder's depth. */
+export function BotFolderMemberFrame({
+  folder,
+  placeOf,
+  children
+}: {
+  folder: BotFolder | undefined
+  placeOf: (id: string) => { depth: number; root: string }
+  children: ReactNode
+}) {
+  if (!folder) {
+    return children
+  }
+  const place = placeOf(folder.id)
+  return (
+    <div
+      data-bot-parent-folder={folder.id}
+      data-bot-root-folder={place.root}
+      style={{ paddingLeft: (place.depth + 1) * 12 }}
+    >
+      {children}
+    </div>
+  )
+}
+
 export function BotFolderRow({
   row,
   permissions,
@@ -192,6 +230,8 @@ export function BotFolderRow({
   const t = useTranslate()
   const menu = useContext(FolderMenuContext)
   const { folder, members } = row
+  // Only a top-level folder is dragged; a nested one is filed through its menu.
+  const dragStart = row.depth ? undefined : onPointerDown
   const own = menu?.pins?.own
   const separate = own ? members.filter(({ id }) => own.has(id)) : []
   const asking = separate.length ? members.filter(({ id }) => !own?.has(id)) : members
@@ -200,7 +240,12 @@ export function BotFolderRow({
   const elsewhere = poppedOutBotEntryKeys(members, useWindowOwnershipIndex())
   const unread = folder.folded && members.some((e) => e.home.isUnread)
   return (
-    <div data-bot-folder={folder.id} className={cn('rounded-lg', dragging && 'opacity-50')}>
+    <div
+      data-bot-folder={folder.id}
+      data-bot-root-folder={row.path[0] ?? folder.id}
+      className={cn('rounded-lg', dragging && 'opacity-50')}
+      style={row.depth ? { paddingLeft: row.depth * 12 } : undefined}
+    >
       <ContextMenu>
         <ContextMenuTrigger asChild>
           {/* A bot row's frame and two lines, so folders and bots share one height and left edge. */}
@@ -211,8 +256,8 @@ export function BotFolderRow({
               'worktree-sidebar-card-hover'
             )}
             data-bot-folder-header=""
-            data-project-group-header-drag-handle={onPointerDown ? '' : undefined}
-            onPointerDown={onPointerDown}
+            data-project-group-header-drag-handle={dragStart ? '' : undefined}
+            onPointerDown={dragStart}
             onClick={() => toggleBotFolder(folder)}
           >
             <span

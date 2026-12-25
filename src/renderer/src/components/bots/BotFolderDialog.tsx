@@ -127,7 +127,17 @@ export function BotFolderDialog({
       <DialogContent size="confirm" scrollable busy={saving}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <BotFolderDialogDescription kind={action.kind} name={name} moving={chosen.length} />
+          <BotFolderDialogDescription
+            kind={action.kind}
+            name={name}
+            moving={chosen.length}
+            parentName={
+              folder?.parent
+                ? visibleLayout.folders.find((f) => f.id === folder.parent)?.name
+                : undefined
+            }
+            hasFolders={visibleLayout.folders.some((f) => f.parent === folder?.id)}
+          />
         </DialogHeader>
         <form
           className="grid min-w-0 grid-cols-1 gap-3 pt-1"
