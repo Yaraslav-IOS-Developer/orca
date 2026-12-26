@@ -4,8 +4,8 @@ import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
 
-// Why: project headers were 28px; tightened ~21% so grouped cells read compactly (SectionHeader uses h-[22px]).
-export const GROUP_HEADER_ROW_HEIGHT = 22
+// Why: 22px of content plus 4px of top air so the title clears the cell's border (SectionHeader h-[26px] pt-1).
+export const GROUP_HEADER_ROW_HEIGHT = 26
 // Why: the virtual slot is taller than the header box by this tail; the project cell paints over it so no gap shows.
 export const HEADER_ROW_TAIL_GAP = 4
 // Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.

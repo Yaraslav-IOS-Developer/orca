@@ -151,7 +151,7 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-status={headerWorkspaceStatus ?? undefined}
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
-              'group relative flex h-[22px] w-full items-center gap-1.5 pr-2 text-left transition-all',
+              'group relative flex h-[26px] w-full items-center gap-1.5 pt-1 pr-2 text-left transition-all',
               drag.isDraggable && 'select-none',
               canToggle && !drag.isDraggable && 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
